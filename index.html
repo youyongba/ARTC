@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATR倍数止盈止损计算器</title>
+    <style>
+        /* 深色护眼主题配置 */
+        :root {
+            --bg-color: #121212;
+            --panel-bg: #1e1e1e;
+            --text-color: #e0e0e0;
+            --label-color: #9e9e9e;
+            --border-color: #333333;
+            --accent-color: #4facfe;
+            --profit-color: #4caf50;
+            --loss-color: #f44336;
+            --input-bg: #2c2c2c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        /* 响应式网格布局：电脑双栏，手机单栏 */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background-color: var(--panel-bg);
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border-color);
+        }
+
+        h2 {
+            margin-bottom: 25px;
+            font-size: 1.4rem;
+            color: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .form-group-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        @media (max-width: 480px) {
+            .form-group-row {
+                flex-direction: column;
+                gap: 0;
+            }
+        }
+
+        label {
+            margin-bottom: 8px;
+            color: var(--label-color);
+            font-size: 0.95rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: #ffffff;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .input-with-unit {
+            position: relative;
+        }
+
+        .input-with-unit input {
+            padding-right: 45px;
+        }
+
+        .unit {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--label-color);
+            pointer-events: none;
+        }
+
+        .warning {
+            color: #ff9800;
+            font-size: 0.85rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        /* 结果展示区样式 */
+        .result-group {
+            margin-bottom: 20px;
+            padding: 15px 20px;
+            background-color: var(--input-bg);
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-color);
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .result-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .result-label {
+            color: var(--label-color);
+        }
+
+        .result-value {
+            font-weight: 600;
+        }
+
+        /* 颜色辅助类 */
+        .profit {
+            color: var(--profit-color);
+        }
+
+        .loss {
+            color: var(--loss-color);
+        }
+
+        .highlight {
+            font-size: 1.15rem;
+            font-weight: bold;
+            color: #ffffff;
+        }
+        
+        .accent {
+            color: var(--accent-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 输入区 -->
+        <div class="panel">
+            <h2>参数设置</h2>
+            
+            <div class="form-group-row">
+                <div class="form-group">
+                    <label for="principal">本金 (U)</label>
+                    <!-- 修改 value 属性即可更改默认本金 -->
+                    <input type="number" id="principal" value="800" step="1" min="0.01">
+                    <div class="warning" id="principal-warning">请输入大于0的数值</div>
+                </div>
+                <div class="form-group">
+                    <label for="direction">方向</label>
+                    <select id="direction">
+                        <!-- 默认做空，如果想默认做多，可以将 selected 放到对应的 option 上 -->
+                        <option value="short" selected>做空 (Short)</option>
+                        <option value="long">做多 (Long)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group-row">
+                <div class="form-group">
+                    <label for="marginRatio">入场仓位比例 (%)</label>
+                    <div class="input-with-unit">
+                        <!-- 修改 value 属性即可更改默认入场仓位比例（如3代表3%） -->
+                        <input type="number" id="marginRatio" value="3" step="0.1" min="0.01">
+                        <span class="unit">%</span>
+                    </div>
+                    <div class="warning" id="marginRatio-warning">请输入大于0的数值</div>
+                </div>
+                <div class="form-group">
+                    <label for="leverage">杠杆倍数</label>
+                    <div class="input-with-unit">
+                        <!-- 修改 value 属性即可更改默认杠杆倍数 -->
+                        <input type="number" id="leverage" value="100" step="1" min="1">
+                        <span class="unit">x</span>
+                    </div>
+                    <div class="warning" id="leverage-warning">请输入大于0的数值</div>
+                </div>
+            </div>
+
+            <div class="form-group-row">
+                <div class="form-group">
+                    <label for="entryPrice">入场价格</label>
+                    <!-- 修改 value 属性即可更改默认入场价格 -->
+                    <input type="number" id="entryPrice" value="78189" step="0.01" min="0.01">
+                    <div class="warning" id="entryPrice-warning">请输入大于0的数值</div>
+                </div>
+                <div class="form-group">
+                    <label for="atrValue">ATR值 (U)</label>
+                    <!-- 修改 value 属性即可更改默认ATR值 -->
+                    <input type="number" id="atrValue" value="230.27" step="0.01" min="0.01">
+                    <div class="warning" id="atrValue-warning">请输入大于0的数值</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="slMultiplier">止损倍数 (默认1倍ATR)</label>
+                <div class="input-with-unit">
+                    <!-- 修改 value 属性即可更改默认止损倍数 -->
+                    <input type="number" id="slMultiplier" value="1" step="0.1" min="0.1">
+                    <span class="unit">ATR</span>
+                </div>
+                <div class="warning" id="slMultiplier-warning">请输入大于0的数值</div>
+            </div>
+
+            <div class="form-group-row">
+                <div class="form-group">
+                    <label for="tp1Multiplier">止盈1倍数</label>
+                    <!-- 修改 value 属性即可更改默认止盈1倍数 -->
+                    <input type="number" id="tp1Multiplier" value="1" step="0.1" min="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="tp2Multiplier">止盈2倍数</label>
+                    <!-- 修改 value 属性即可更改默认止盈2倍数 -->
+                    <input type="number" id="tp2Multiplier" value="2" step="0.1" min="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="tp3Multiplier">止盈3倍数</label>
+                    <!-- 修改 value 属性即可更改默认止盈3倍数 -->
+                    <input type="number" id="tp3Multiplier" value="3" step="0.1" min="0.1">
+                </div>
+            </div>
+        </div>
+
+        <!-- 结果区 -->
+        <div class="panel">
+            <h2>计算结果</h2>
+            
+            <div class="result-group" style="border-left-color: var(--accent-color);">
+                <div class="result-item">
+                    <span class="result-label">当前 ATR 值</span>
+                    <span class="result-value accent" id="res-atr">0 U</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">保证金金额</span>
+                    <span class="result-value" id="res-margin">0 U</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">仓位名义价值</span>
+                    <span class="result-value" id="res-nominal">0 U</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">持仓数量 (币)</span>
+                    <span class="result-value highlight" id="res-size">0</span>
+                </div>
+            </div>
+
+            <div class="result-group" style="border-left-color: var(--loss-color);">
+                <div class="result-item">
+                    <span class="result-label">止损价格</span>
+                    <span class="result-value highlight" id="res-sl-price">0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">止损金额</span>
+                    <span class="result-value loss highlight" id="res-sl-amount">0 U</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">止损占本金百分比</span>
+                    <span class="result-value loss" id="res-sl-percent">0%</span>
+                </div>
+            </div>
+
+            <div class="result-group" style="border-left-color: var(--profit-color);">
+                <div class="result-item">
+                    <span class="result-label">止盈1 价格</span>
+                    <span class="result-value highlight" id="res-tp1-price">0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">止盈1 盈利</span>
+                    <span class="result-value profit highlight" id="res-tp1-amount">0 U</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">盈亏比 1</span>
+                    <span class="result-value profit" id="res-rr1">0</span>
+                </div>
+            </div>
+
+            <div class="result-group" style="border-left-color: var(--profit-color);">
+                <div class="result-item">
+                    <span class="result-label">止盈2 价格</span>
+                    <span class="result-value highlight" id="res-tp2-price">0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">止盈2 盈利</span>
+                    <span class="result-value profit highlight" id="res-tp2-amount">0 U</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">盈亏比 2</span>
+                    <span class="result-value profit" id="res-rr2">0</span>
+                </div>
+            </div>
+
+            <div class="result-group" style="border-left-color: var(--profit-color);">
+                <div class="result-item">
+                    <span class="result-label">止盈3 价格</span>
+                    <span class="result-value highlight" id="res-tp3-price">0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">止盈3 盈利</span>
+                    <span class="result-value profit highlight" id="res-tp3-amount">0 U</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">盈亏比 3</span>
+                    <span class="result-value profit" id="res-rr3">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 所有需要监听的输入框ID
+        const inputs = [
+            'principal', 'direction', 'marginRatio', 'leverage', 
+            'entryPrice', 'atrValue', 'slMultiplier', 
+            'tp1Multiplier', 'tp2Multiplier', 'tp3Multiplier'
+        ];
+
+        // 为所有输入框绑定事件，实现实时计算
+        inputs.forEach(id => {
+            const el = document.getElementById(id);
+            if(el) {
+                el.addEventListener('input', calculate);
+                el.addEventListener('change', calculate);
+            }
+        });
+
+        // 格式化数字工具函数
+        function formatNumber(val, decimals = 2) {
+            if (isNaN(val)) return '0.00';
+            // 使用toLocaleString增加千位分隔符，更易读
+            return val.toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        // 简单输入验证（负数或0时给出提示）
+        function validateInput(id, value) {
+            const warningEl = document.getElementById(id + '-warning');
+            if(warningEl) {
+                if(value <= 0 || isNaN(value)) {
+                    warningEl.style.display = 'block';
+                    return false;
+                } else {
+                    warningEl.style.display = 'none';
+                    return true;
+                }
+            }
+            return true;
+        }
+
+        // 核心计算逻辑
+        function calculate() {
+            // 获取并解析输入值
+            const principal = parseFloat(document.getElementById('principal').value);
+            const marginRatio = parseFloat(document.getElementById('marginRatio').value) / 100;
+            const leverage = parseFloat(document.getElementById('leverage').value);
+            const entryPrice = parseFloat(document.getElementById('entryPrice').value);
+            const atrValue = parseFloat(document.getElementById('atrValue').value);
+            const slMultiplier = parseFloat(document.getElementById('slMultiplier').value);
+            const tp1Multiplier = parseFloat(document.getElementById('tp1Multiplier').value);
+            const tp2Multiplier = parseFloat(document.getElementById('tp2Multiplier').value);
+            const tp3Multiplier = parseFloat(document.getElementById('tp3Multiplier').value);
+            const direction = document.getElementById('direction').value;
+
+            // 验证关键输入是否合法
+            let isValid = true;
+            isValid = validateInput('principal', principal) && isValid;
+            isValid = validateInput('marginRatio', marginRatio * 100) && isValid;
+            isValid = validateInput('leverage', leverage) && isValid;
+            isValid = validateInput('entryPrice', entryPrice) && isValid;
+            isValid = validateInput('atrValue', atrValue) && isValid;
+            isValid = validateInput('slMultiplier', slMultiplier) && isValid;
+
+            if (!isValid) return; // 输入不合法时不更新结果
+
+            // 1. 距离计算 = 倍数 × ATR
+            const slDistance = slMultiplier * atrValue;
+            const tp1Distance = tp1Multiplier * atrValue;
+            const tp2Distance = tp2Multiplier * atrValue;
+            const tp3Distance = tp3Multiplier * atrValue;
+
+            // 5. 仓位名义价值 = 本金 × 保证金比例 × 杠杆倍数
+            const marginAmount = principal * marginRatio;
+            const nominalValue = marginAmount * leverage;
+
+            // 6. 持仓数量 = 仓位名义价值 ÷ 入场价格
+            const positionSize = nominalValue / entryPrice;
+
+            // 7-10. 盈亏金额计算 = 距离 × 持仓数量
+            const slAmount = slDistance * positionSize;
+            const tp1Amount = tp1Distance * positionSize;
+            const tp2Amount = tp2Distance * positionSize;
+            const tp3Amount = tp3Distance * positionSize;
+
+            // 止损占本金百分比
+            const slPercent = (slAmount / principal) * 100;
+
+            // 11-12. 价格计算 (根据多空方向)
+            let slPrice, tp1Price, tp2Price, tp3Price;
+
+            if (direction === 'long') {
+                slPrice = entryPrice - slDistance;
+                tp1Price = entryPrice + tp1Distance;
+                tp2Price = entryPrice + tp2Distance;
+                tp3Price = entryPrice + tp3Distance;
+            } else { // short
+                slPrice = entryPrice + slDistance;
+                tp1Price = entryPrice - tp1Distance;
+                tp2Price = entryPrice - tp2Distance;
+                tp3Price = entryPrice - tp3Distance;
+            }
+
+            // 盈亏比计算 (止盈倍数 / 止损倍数)
+            const rr1 = tp1Multiplier / slMultiplier;
+            const rr2 = tp2Multiplier / slMultiplier;
+            const rr3 = tp3Multiplier / slMultiplier;
+
+            // 更新UI显示
+            document.getElementById('res-atr').innerText = formatNumber(atrValue) + ' U';
+            document.getElementById('res-margin').innerText = formatNumber(marginAmount) + ' U';
+            document.getElementById('res-nominal').innerText = formatNumber(nominalValue) + ' U';
+            // 持仓数量保留4位小数，精度更高
+            document.getElementById('res-size').innerText = formatNumber(positionSize, 4);
+
+            document.getElementById('res-sl-price').innerText = formatNumber(slPrice, 2);
+            document.getElementById('res-sl-amount').innerText = '-' + formatNumber(slAmount) + ' U';
+            document.getElementById('res-sl-percent').innerText = '-' + formatNumber(slPercent, 2) + '%';
+
+            document.getElementById('res-tp1-price').innerText = formatNumber(tp1Price, 2);
+            document.getElementById('res-tp1-amount').innerText = '+' + formatNumber(tp1Amount) + ' U';
+            document.getElementById('res-rr1').innerText = formatNumber(rr1, 2) + ' : 1';
+
+            document.getElementById('res-tp2-price').innerText = formatNumber(tp2Price, 2);
+            document.getElementById('res-tp2-amount').innerText = '+' + formatNumber(tp2Amount) + ' U';
+            document.getElementById('res-rr2').innerText = formatNumber(rr2, 2) + ' : 1';
+
+            document.getElementById('res-tp3-price').innerText = formatNumber(tp3Price, 2);
+            document.getElementById('res-tp3-amount').innerText = '+' + formatNumber(tp3Amount) + ' U';
+            document.getElementById('res-rr3').innerText = formatNumber(rr3, 2) + ' : 1';
+        }
+
+        // 页面加载完成后立即计算一次初始值
+        calculate();
+    </script>
+</body>
+</html>
