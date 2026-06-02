@@ -223,10 +223,8 @@
 
             <div class="form-group-row">
                 <div class="form-group">
-                    <label for="entryPrice">入场价格</label>
-                    <!-- 修改 value 属性即可更改默认入场价格 -->
-                    <input type="number" id="entryPrice" value="78189" step="0.01" min="0.01">
-                    <div class="warning" id="entryPrice-warning">请输入大于0的数值</div>
+                    <label for="currentPrice">当前价</label>
+                    <input type="number" id="currentPrice" placeholder="输入当前价自动计算开仓价" step="0.01" min="0.01">
                 </div>
                 <div class="form-group">
                     <label for="atrValue">ATR值 (U)</label>
@@ -236,31 +234,56 @@
                 </div>
             </div>
 
-            <div class="form-group">
-                <label for="slMultiplier">止损倍数 (默认1倍ATR)</label>
-                <div class="input-with-unit">
-                    <!-- 修改 value 属性即可更改默认止损倍数 -->
-                    <input type="number" id="slMultiplier" value="1" step="0.1" min="0.1">
-                    <span class="unit">ATR</span>
+            <div class="form-group-row">
+                <div class="form-group">
+                    <label for="entryPrice">开仓价 (当前价 ± 0.5 ATR)</label>
+                    <!-- 修改 value 属性即可更改默认入场价格 -->
+                    <input type="number" id="entryPrice" value="78189" step="0.01" min="0.01">
+                    <div class="warning" id="entryPrice-warning">请输入大于0的数值</div>
                 </div>
-                <div class="warning" id="slMultiplier-warning">请输入大于0的数值</div>
+                <div class="form-group">
+                    <label for="riskAtrMultiplier">风险定义 (1R = 多少ATR)</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="riskAtrMultiplier" value="1" step="0.1" min="0.1">
+                        <span class="unit">ATR</span>
+                    </div>
+                    <div class="warning" id="riskAtrMultiplier-warning">请输入大于0的数值</div>
+                </div>
+            </div>
+
+            <div class="form-group-row">
+                <div class="form-group" style="flex: 1; max-width: 50%;">
+                    <label for="slMultiplier">止损设定</label>
+                    <div class="input-with-unit">
+                        <!-- 允许自由设定止损为多少个R -->
+                        <input type="number" id="slMultiplier" value="1" step="0.1" min="0.1">
+                        <span class="unit">R</span>
+                    </div>
+                    <div class="warning" id="slMultiplier-warning">请输入大于0的数值</div>
+                </div>
             </div>
 
             <div class="form-group-row">
                 <div class="form-group">
-                    <label for="tp1Multiplier">止盈1倍数</label>
-                    <!-- 修改 value 属性即可更改默认止盈1倍数 -->
-                    <input type="number" id="tp1Multiplier" value="1" step="0.1" min="0.1">
+                    <label for="tp1Multiplier">止盈1目标</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="tp1Multiplier" value="1" step="0.1" min="0.1">
+                        <span class="unit">R</span>
+                    </div>
                 </div>
                 <div class="form-group">
-                    <label for="tp2Multiplier">止盈2倍数</label>
-                    <!-- 修改 value 属性即可更改默认止盈2倍数 -->
-                    <input type="number" id="tp2Multiplier" value="2" step="0.1" min="0.1">
+                    <label for="tp2Multiplier">止盈2目标</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="tp2Multiplier" value="2" step="0.1" min="0.1">
+                        <span class="unit">R</span>
+                    </div>
                 </div>
                 <div class="form-group">
-                    <label for="tp3Multiplier">止盈3倍数</label>
-                    <!-- 修改 value 属性即可更改默认止盈3倍数 -->
-                    <input type="number" id="tp3Multiplier" value="3" step="0.1" min="0.1">
+                    <label for="tp3Multiplier">止盈3目标</label>
+                    <div class="input-with-unit">
+                        <input type="number" id="tp3Multiplier" value="3" step="0.1" min="0.1">
+                        <span class="unit">R</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -294,7 +317,7 @@
                     <span class="result-value highlight" id="res-sl-price">0</span>
                 </div>
                 <div class="result-item">
-                    <span class="result-label">止损金额</span>
+                    <span class="result-label">止损金额 (1R风险)</span>
                     <span class="result-value loss highlight" id="res-sl-amount">0 U</span>
                 </div>
                 <div class="result-item">
@@ -313,7 +336,7 @@
                     <span class="result-value profit highlight" id="res-tp1-amount">0 U</span>
                 </div>
                 <div class="result-item">
-                    <span class="result-label">盈亏比 1</span>
+                    <span class="result-label">盈亏比 / R倍</span>
                     <span class="result-value profit" id="res-rr1">0</span>
                 </div>
             </div>
@@ -328,7 +351,7 @@
                     <span class="result-value profit highlight" id="res-tp2-amount">0 U</span>
                 </div>
                 <div class="result-item">
-                    <span class="result-label">盈亏比 2</span>
+                    <span class="result-label">盈亏比 / R倍</span>
                     <span class="result-value profit" id="res-rr2">0</span>
                 </div>
             </div>
@@ -343,7 +366,7 @@
                     <span class="result-value profit highlight" id="res-tp3-amount">0 U</span>
                 </div>
                 <div class="result-item">
-                    <span class="result-label">盈亏比 3</span>
+                    <span class="result-label">盈亏比 / R倍</span>
                     <span class="result-value profit" id="res-rr3">0</span>
                 </div>
             </div>
@@ -354,16 +377,44 @@
         // 所有需要监听的输入框ID
         const inputs = [
             'principal', 'direction', 'marginRatio', 'leverage', 
-            'entryPrice', 'atrValue', 'slMultiplier', 
+            'currentPrice', 'entryPrice', 'atrValue', 'riskAtrMultiplier', 'slMultiplier', 
             'tp1Multiplier', 'tp2Multiplier', 'tp3Multiplier'
         ];
+
+        // 自动计算开仓价逻辑
+        function updateEntryPrice() {
+            const currentPriceStr = document.getElementById('currentPrice').value;
+            if (!currentPriceStr) return; // 没有输入当前价时不覆盖开仓价
+            
+            const currentPrice = parseFloat(currentPriceStr);
+            const atrValue = parseFloat(document.getElementById('atrValue').value);
+            const direction = document.getElementById('direction').value;
+            
+            if (isNaN(currentPrice) || isNaN(atrValue)) return;
+            
+            let entryPrice;
+            if (direction === 'short') {
+                entryPrice = currentPrice + 0.5 * atrValue; // 做空：当前价 + 0.5 ATR
+            } else {
+                entryPrice = currentPrice - 0.5 * atrValue; // 做多：当前价 - 0.5 ATR
+            }
+            
+            document.getElementById('entryPrice').value = entryPrice.toFixed(2);
+        }
 
         // 为所有输入框绑定事件，实现实时计算
         inputs.forEach(id => {
             const el = document.getElementById(id);
             if(el) {
-                el.addEventListener('input', calculate);
-                el.addEventListener('change', calculate);
+                const handler = (e) => {
+                    // 当修改当前价、ATR或方向时，自动更新开仓价
+                    if (['currentPrice', 'direction', 'atrValue'].includes(id)) {
+                        updateEntryPrice();
+                    }
+                    calculate();
+                };
+                el.addEventListener('input', handler);
+                el.addEventListener('change', handler);
             }
         });
 
@@ -400,6 +451,7 @@
             const leverage = parseFloat(document.getElementById('leverage').value);
             const entryPrice = parseFloat(document.getElementById('entryPrice').value);
             const atrValue = parseFloat(document.getElementById('atrValue').value);
+            const riskAtrMultiplier = parseFloat(document.getElementById('riskAtrMultiplier').value);
             const slMultiplier = parseFloat(document.getElementById('slMultiplier').value);
             const tp1Multiplier = parseFloat(document.getElementById('tp1Multiplier').value);
             const tp2Multiplier = parseFloat(document.getElementById('tp2Multiplier').value);
@@ -413,15 +465,21 @@
             isValid = validateInput('leverage', leverage) && isValid;
             isValid = validateInput('entryPrice', entryPrice) && isValid;
             isValid = validateInput('atrValue', atrValue) && isValid;
+            isValid = validateInput('riskAtrMultiplier', riskAtrMultiplier) && isValid;
             isValid = validateInput('slMultiplier', slMultiplier) && isValid;
 
             if (!isValid) return; // 输入不合法时不更新结果
 
-            // 1. 距离计算 = 倍数 × ATR
-            const slDistance = slMultiplier * atrValue;
-            const tp1Distance = tp1Multiplier * atrValue;
-            const tp2Distance = tp2Multiplier * atrValue;
-            const tp3Distance = tp3Multiplier * atrValue;
+            // 1. 基础风险距离 (1R) = riskAtrMultiplier × ATR
+            const rDistance = riskAtrMultiplier * atrValue;
+            
+            // 止损距离 = 止损R倍数 × 1R距离
+            const slDistance = slMultiplier * rDistance;
+            
+            // 止盈距离 = 设定的止盈R倍数 × 1R距离
+            const tp1Distance = tp1Multiplier * rDistance;
+            const tp2Distance = tp2Multiplier * rDistance;
+            const tp3Distance = tp3Multiplier * rDistance;
 
             // 5. 仓位名义价值 = 本金 × 保证金比例 × 杠杆倍数
             const marginAmount = principal * marginRatio;
@@ -454,10 +512,10 @@
                 tp3Price = entryPrice - tp3Distance;
             }
 
-            // 盈亏比计算 (止盈倍数 / 止损倍数)
-            const rr1 = tp1Multiplier / slMultiplier;
-            const rr2 = tp2Multiplier / slMultiplier;
-            const rr3 = tp3Multiplier / slMultiplier;
+            // 盈亏比计算 (因为现在的止盈直接输入的是R倍，所以盈亏比就是输入的值)
+            const rr1 = tp1Multiplier;
+            const rr2 = tp2Multiplier;
+            const rr3 = tp3Multiplier;
 
             // 更新UI显示
             document.getElementById('res-atr').innerText = formatNumber(atrValue) + ' U';
@@ -472,15 +530,15 @@
 
             document.getElementById('res-tp1-price').innerText = formatNumber(tp1Price, 2);
             document.getElementById('res-tp1-amount').innerText = '+' + formatNumber(tp1Amount) + ' U';
-            document.getElementById('res-rr1').innerText = formatNumber(rr1, 2) + ' : 1';
+            document.getElementById('res-rr1').innerText = formatNumber(rr1, 2) + 'R (' + formatNumber(rr1, 2) + ':1)';
 
             document.getElementById('res-tp2-price').innerText = formatNumber(tp2Price, 2);
             document.getElementById('res-tp2-amount').innerText = '+' + formatNumber(tp2Amount) + ' U';
-            document.getElementById('res-rr2').innerText = formatNumber(rr2, 2) + ' : 1';
+            document.getElementById('res-rr2').innerText = formatNumber(rr2, 2) + 'R (' + formatNumber(rr2, 2) + ':1)';
 
             document.getElementById('res-tp3-price').innerText = formatNumber(tp3Price, 2);
             document.getElementById('res-tp3-amount').innerText = '+' + formatNumber(tp3Amount) + ' U';
-            document.getElementById('res-rr3').innerText = formatNumber(rr3, 2) + ' : 1';
+            document.getElementById('res-rr3').innerText = formatNumber(rr3, 2) + 'R (' + formatNumber(rr3, 2) + ':1)';
         }
 
         // 页面加载完成后立即计算一次初始值
